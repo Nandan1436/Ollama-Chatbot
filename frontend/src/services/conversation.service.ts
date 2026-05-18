@@ -20,8 +20,8 @@ export const conversationService = {
   async sendMessage(
     conversationId: string,
     content: string,
-  ): Promise<{ userMessage: Message; assistantMessage: Message }> {
-    const { data } = await api.post<{ userMessage: Message; assistantMessage: Message }>(
+  ): Promise<{ userMessage: Message; assistantMessage: Message; conversationTitle?: string }> {
+    const { data } = await api.post<{ userMessage: Message; assistantMessage: Message; conversationTitle?: string }>(
       `/conversations/${conversationId}/messages`,
       { content },
     );
