@@ -43,7 +43,7 @@ export function useChat() {
       if (!activeConversation) return;
       setSending(true);
       try {
-        const { userMessage, assistantMessage } = await conversationService.sendMessage(
+        const { userMessage, assistantMessage, conversationTitle } = await conversationService.sendMessage(
           activeConversation.id,
           content,
         );
@@ -52,9 +52,7 @@ export function useChat() {
         setConversations((prev) =>
           prev.map((c) =>
             c.id === activeConversation.id
-              ? { ...c, title: userMessage.content.length > 60
-                  ? userMessage.content.slice(0, 60) + '…'
-                  : userMessage.content, updated_at: new Date().toISOString() }
+              ? { ...c, ...(conversationTitle ? { title: conversationTitle } : {}), updated_at: new Date().toISOString() }
               : c,
           ).sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()),
         );
@@ -85,12 +83,11 @@ export function useChat() {
     setMessages([]);
     setSending(true);
     try {
-      const { userMessage, assistantMessage } = await conversationService.sendMessage(conv.id, content);
+      const { userMessage, assistantMessage, conversationTitle } = await conversationService.sendMessage(conv.id, content);
       setMessages([userMessage, assistantMessage]);
-      const title = content.length > 60 ? content.slice(0, 60) + '…' : content;
       setConversations((prev) =>
         prev
-          .map((c) => (c.id === conv.id ? { ...c, title, updated_at: new Date().toISOString() } : c))
+          .map((c) => (c.id === conv.id ? { ...c, ...(conversationTitle ? { title: conversationTitle } : {}), updated_at: new Date().toISOString() } : c))
           .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()),
       );
     } finally {

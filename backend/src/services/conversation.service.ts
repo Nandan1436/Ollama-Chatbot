@@ -28,18 +28,22 @@ export const conversationService = {
     const userMessage = await conversationRepository.addMessage(conversationId, 'user', content);
 
     const messageCount = await conversationRepository.countMessages(conversationId);
-    if (messageCount === 1) {
-      const title = content.length > 60 ? content.slice(0, 60) + '…' : content;
-      await conversationRepository.updateTitle(conversationId, title);
-    }
+    const isFirstMessage = messageCount === 1;
 
     const history = await conversationRepository.getMessages(conversationId);
-    const assistantReply = await ollamaService.chat(history);
+    const [assistantReply, generatedTitle] = await Promise.all([
+      ollamaService.chat(history),
+      isFirstMessage ? ollamaService.generateTitle(content) : Promise.resolve(null),
+    ]);
+
+    if (generatedTitle) {
+      await conversationRepository.updateTitle(conversationId, generatedTitle);
+    }
 
     const assistantMessage = await conversationRepository.addMessage(conversationId, 'assistant', assistantReply);
     await conversationRepository.touchUpdatedAt(conversationId);
 
-    return { userMessage, assistantMessage };
+    return { userMessage, assistantMessage, conversationTitle: generatedTitle ?? undefined };
   },
 
   async deleteConversation(conversationId: string, userId: string): Promise<void> {
