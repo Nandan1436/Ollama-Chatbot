@@ -42,12 +42,21 @@ export function useChat() {
     async (content: string) => {
       if (!activeConversation) return;
       setSending(true);
+      const tempId = `temp-${Date.now()}`;
+      const tempUserMessage: Message = {
+        id: tempId,
+        conversation_id: activeConversation.id,
+        role: 'user',
+        content,
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, tempUserMessage]);
       try {
         const { userMessage, assistantMessage, conversationTitle } = await conversationService.sendMessage(
           activeConversation.id,
           content,
         );
-        setMessages((prev) => [...prev, userMessage, assistantMessage]);
+        setMessages((prev) => [...prev.filter((m) => m.id !== tempId), userMessage, assistantMessage]);
 
         setConversations((prev) =>
           prev.map((c) =>
@@ -80,7 +89,14 @@ export function useChat() {
     const conv = await conversationService.create();
     setConversations((prev) => [conv, ...prev]);
     setActiveConversation(conv);
-    setMessages([]);
+    const tempId = `temp-${Date.now()}`;
+    setMessages([{
+      id: tempId,
+      conversation_id: conv.id,
+      role: 'user',
+      content,
+      created_at: new Date().toISOString(),
+    }]);
     setSending(true);
     try {
       const { userMessage, assistantMessage, conversationTitle } = await conversationService.sendMessage(conv.id, content);
