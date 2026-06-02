@@ -89,7 +89,7 @@ export default function ChatWindow({ conversation, messages, loading, sending, o
           {sending && (
             <div className="flex gap-4 mb-6">
               <div className="w-7 h-7 rounded-full bg-accent flex items-center justify-center flex-shrink-0 mt-0.5">
-                <StarIcon />
+                <img src = "/public/ollama.webp"></img>
               </div>
               <div className="flex items-center gap-1 pt-2">
                 <span className="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />

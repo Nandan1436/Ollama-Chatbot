@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { conversationService } from '../services/conversation.service';
 import type { Conversation, Message } from '../types';
 
-export function useChat() {
+export function useChat(navigate: (path: string) => void = () => {}) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -21,6 +21,7 @@ export function useChat() {
 
   const selectConversation = useCallback(async (conv: Conversation) => {
     setActiveConversation(conv);
+    navigate(`/chat/${conv.id}`);
     setLoading(true);
     try {
       const msgs = await conversationService.getMessages(conv.id);
@@ -28,15 +29,13 @@ export function useChat() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [navigate]);
 
-  const startNewConversation = useCallback(async () => {
-    const conv = await conversationService.create();
-    setConversations((prev) => [conv, ...prev]);
-    setActiveConversation(conv);
+  const resetToNewChat = useCallback(() => {
+    setActiveConversation(null);
     setMessages([]);
-    return conv;
-  }, []);
+    navigate('/');
+  }, [navigate]);
 
   const sendMessage = useCallback(
     async (content: string) => {
@@ -79,9 +78,10 @@ export function useChat() {
       if (activeConversation?.id === convId) {
         setActiveConversation(null);
         setMessages([]);
+        navigate('/');
       }
     },
-    [activeConversation],
+    [activeConversation, navigate],
   );
 
   // Creates a conversation and sends the first message atomically (avoids stale state race)
@@ -89,6 +89,7 @@ export function useChat() {
     const conv = await conversationService.create();
     setConversations((prev) => [conv, ...prev]);
     setActiveConversation(conv);
+    navigate(`/chat/${conv.id}`);
     const tempId = `temp-${Date.now()}`;
     setMessages([{
       id: tempId,
@@ -109,7 +110,7 @@ export function useChat() {
     } finally {
       setSending(false);
     }
-  }, []);
+  }, [navigate]);
 
   return {
     conversations,
@@ -119,7 +120,7 @@ export function useChat() {
     sending,
     loadConversations,
     selectConversation,
-    startNewConversation,
+    resetToNewChat,
     sendMessage,
     deleteConversation,
     startConversationWithMessage,

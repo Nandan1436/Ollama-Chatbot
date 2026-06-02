@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
 import { useChat } from '../hooks/useChat';
 import Sidebar from '../components/layout/Sidebar';
@@ -6,6 +7,8 @@ import ChatWindow from '../components/chat/ChatWindow';
 
 export default function ChatPage() {
   const { user, logout } = useAuthContext();
+  const navigate = useNavigate();
+  const { conversationId } = useParams<{ conversationId: string }>();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const avatarRef = useRef<HTMLDivElement>(null);
 
@@ -17,15 +20,33 @@ export default function ChatPage() {
     sending,
     loadConversations,
     selectConversation,
-    startNewConversation,
+    resetToNewChat,
     sendMessage,
     deleteConversation,
     startConversationWithMessage,
-  } = useChat();
+  } = useChat(navigate);
+
+  // Keep a ref so the deep-link effect can read the current active id
+  // without adding activeConversation to its dep array (which would cause
+  // a re-run mid-reset while conversationId is still the old URL value).
+  const activeConvIdRef = useRef<string | undefined>(undefined);
+  activeConvIdRef.current = activeConversation?.id;
 
   useEffect(() => {
     loadConversations();
   }, [loadConversations]);
+
+  // Deep-link: once conversations are loaded, select the conversation from the URL param
+  useEffect(() => {
+    if (!conversationId || conversations.length === 0 || loading) return;
+    if (activeConvIdRef.current === conversationId) return;
+    const match = conversations.find((c) => c.id === conversationId);
+    if (match) {
+      selectConversation(match);
+    } else {
+      navigate('/');
+    }
+  }, [conversationId, conversations, loading, selectConversation, navigate]);
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
@@ -47,7 +68,7 @@ export default function ChatPage() {
         conversations={conversations}
         activeId={activeConversation?.id ?? null}
         onSelect={selectConversation}
-        onNew={startNewConversation}
+        onNew={resetToNewChat}
         onDelete={deleteConversation}
       />
 
