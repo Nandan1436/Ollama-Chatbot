@@ -1,2 +1,15 @@
+# Environment variables
 .env
+
+# Dependencies
 node_modules/
+
+# TypeScript build output (backend)
+backend/dist/
+
+# Claude Code
+.claude/
+CLAUDE.md 
+
+# Project planning docs
+Docs/
